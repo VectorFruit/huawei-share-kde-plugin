@@ -131,7 +131,7 @@ PlasmoidItem {
 
     Component.onCompleted: refresh()
     onExpandedChanged: {
-        if (expanded) {
+        if (root.expanded) {
             loadTrusted()
             loadInterfaces()
             refresh()

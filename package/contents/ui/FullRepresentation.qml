@@ -173,6 +173,9 @@ Item {
             PC3.ComboBox {
                 id: interfaceCombo
                 Layout.fillWidth: true
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 2.2
+                implicitWidth: 0
+                implicitHeight: 0
                 enabled: root.canAct && !root.interfaceBusy
                 model: root.interfaceModel
                 textRole: "label"
