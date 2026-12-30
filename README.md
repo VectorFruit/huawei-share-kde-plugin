@@ -1,5 +1,12 @@
 # huawei-share-kde-plugin
 
+[![License](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+[![AUR huawei-share-linux](https://img.shields.io/aur/version/huawei-share-linux.svg)](https://aur.archlinux.org/packages/huawei-share-linux)
+[![AUR huawei-share-kde-plugin](https://img.shields.io/aur/version/huawei-share-kde-plugin.svg)](https://aur.archlinux.org/packages/huawei-share-kde-plugin)
+[![GitHub tag](https://img.shields.io/github/v/tag/VectorFruit/huawei-share-kde-plugin.svg)](https://github.com/VectorFruit/huawei-share-kde-plugin/tags)
+[![KDE Plasma 6](https://img.shields.io/badge/KDE%20Plasma-6-blue.svg)](https://kde.org/plasma-desktop/)
+![HarmonyOS 5+](https://img.shields.io/badge/HarmonyOS-5%2B-orange.svg)
+
 > [!IMPORTANT]
 > **非官方声明**：本项目是开源社区维护的华为分享（Huawei Share）兼容协议实现方案的 KDE 前端，不是华为官方产品，也不是华为分享的官方客户端或组件，与华为技术有限公司及其关联公司没有隶属、合作、授权或背书关系。“华为”“华为分享”“Huawei Share”等名称与商标归华为所有，此处仅用于说明本实现兼容的协议与功能，不代表华为官方认可或支持。项目不包含华为官方 SDK、专有二进制或反编译代码。
 
@@ -133,7 +140,8 @@ cd huawei-share-linux
 
 - 已在 Plasma 6.8.4（Arch Linux，Wayland）实机验证：小部件被 plasmashell 正常加载并添加到面板，符号图标随主题着色，日志无 QML 错误；弹窗、接收审批、目标选择、设置页、通知均通过离屏渲染截图逐屏验证（见 `screenshots/`）。
 - D-Bus 客户端对真实常驻服务做过接口级测试（15 项全部通过）：版本握手、状态轮询、可见性切换与倒计时、RequestSend/SendFiles、RespondApproval、SetReceiveFolder、信任设备管理。
-- 真机收发依赖后端，验证状态见主仓库 README（已实测 HarmonyOS 7 设备双向文件/文件夹传输）。
+- 支持 HarmonyOS 5 及以上的华为 / 鸿蒙设备（手机、平板）；鸿蒙 4 及以下（安卓底）是另一套华为分享协议，不支持。
+- 真机收发依赖后端，验证状态见主仓库 README（上游已实测 HarmonyOS 7 设备双向文件/文件夹传输；另在 Mate 80 Pro Max 上验证了收发和发送兼容补丁）。
 - 需要 Plasma 6（QML `PlasmoidItem` API），不支持 Plasma 5；更早的 Plasma 6 版本未逐版本实机验证。
 
 ## 排查：手机看不到电脑
@@ -152,7 +160,7 @@ cd huawei-share-linux
 
 ## 已知限制
 
-继承后端的限制（详见主仓库 README）：只支持同一局域网；手机需亮屏并打开华为分享页面；空目录不发送；目标系统是 HarmonyOS 7，鸿蒙 5 以下不支持；首次传输需“所有人可见”。
+继承后端的限制（详见主仓库 README）：只支持同一局域网；手机需亮屏并打开华为分享页面；空目录不发送；目标系统为 HarmonyOS 5 及以上（鸿蒙 5/6/7 等，非安卓底），鸿蒙 4 及以下（安卓底）不支持；首次传输需“所有人可见”。
 
 ## 许可
 
