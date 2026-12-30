@@ -90,7 +90,9 @@ cat <<EOF
 Done. Next steps:
   1. Start the backend daemon (from huawei-share-linux):
        huawei-share daemon --name "你的电脑名"
-  2. Right-click the panel > Add Widgets > search "Huawei Share" / "华为分享".
+  2. The widget joins the system tray automatically (restart plasmashell or
+     re-login if it does not appear). Optionally add it as a standalone
+     panel widget: right-click panel > Add Widgets > "Huawei Share".
   3. Dolphin: Settings > Configure Dolphin > Context Menu > enable "Huawei Share".
   4. Optional clipboard shortcut: System Settings > Shortcuts > Custom Shortcuts
      > New > Global Shortcut > Command/URL: huawei-share-clipboard-send
