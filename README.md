@@ -100,10 +100,16 @@ cd huawei-share-linux
 ## 排查：手机看不到电脑
 
 1. **确认在同一网段**。多网卡机器（如有线 `192.168.1.x` + Wi-Fi `192.168.3.x`）上游的自动选择按网卡名顺序优先有线，可能把广播发到手机不在的网段；Clash/TUN 虚拟网卡也可能干扰。先用 `huawei-share discover --seconds 15` 看能否发现手机，必要时用 `--address <手机所在网段的本机 IP> --prefix 24` 显式指定。
-2. 本仓库提供 `scripts/huawei-share-daemon` 包装脚本：按**默认路由**自动选择网卡并启动 daemon（DHCP 换 IP 也自适应），适合多网卡机器；可替换 systemd 用户单元里的 `ExecStart`。
+2. 本仓库提供 `scripts/huawei-share-daemon` 包装脚本：优先选择**无线网卡**（手机通常连 Wi-Fi）、否则回退到默认路由网卡并启动 daemon（DHCP 换 IP 也自适应），适合多网卡机器；可替换 systemd 用户单元里的 `ExecStart`。注意路由 metric 会随重启变化，不要盲目相信“第一条默认路由”。也可以用环境变量 `HUASHARE_IFACE=wlp4s0` 或配置文件 `~/.config/huawei-share/interface`（只写网卡名）强制指定。
 3. 防火墙需放行 UDP 5684 和临时 TCP 端口。
 4. 手机需亮屏并打开华为分享页面；首次传输手机侧设为“所有人可见”，电脑侧小部件切到“所有人”。
 5. 看服务日志：`journalctl --user -u huawei-share.service -f`。
+
+## 排查：电脑发送到手机失败
+
+- 前缀握手、通道协商、DFile 设置都成功、在预览确认阶段失败（`file preview was not acknowledged`）时，通常是新版 HarmonyOS（如 Mate 80 / HarmonyOS 6）在 `previewOK` 之前发送了较大的头像通知（tag 15，约 114 KB），超过了上游的 64 KB 限制。
+- 修复补丁在 [`patches/huawei-share-linux-send-compat.patch`](patches/huawei-share-linux-send-compat.patch)：放宽头像通知大小与 `previewOK` 字段匹配（按存在性识别，兼容旧设备与 MatePad），并把发送失败时的子进程状态持久化到 `~/.cache/huawei-share-debug/last-send-state.json` 便于诊断。
+- 应用：`cd huawei-share-linux && git apply ../patches/huawei-share-linux-send-compat.patch`，然后 `systemctl --user restart huawei-share.service`。
 
 ## 已知限制
 
