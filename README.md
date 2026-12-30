@@ -97,6 +97,14 @@ cd huawei-share-linux
 - 真机收发依赖后端，验证状态见主仓库 README（已实测 HarmonyOS 7 设备双向文件/文件夹传输）。
 - 需要 Plasma 6（QML `PlasmoidItem` API），不支持 Plasma 5；更早的 Plasma 6 版本未逐版本实机验证。
 
+## 排查：手机看不到电脑
+
+1. **确认在同一网段**。多网卡机器（如有线 `192.168.1.x` + Wi-Fi `192.168.3.x`）上游的自动选择按网卡名顺序优先有线，可能把广播发到手机不在的网段；Clash/TUN 虚拟网卡也可能干扰。先用 `huawei-share discover --seconds 15` 看能否发现手机，必要时用 `--address <手机所在网段的本机 IP> --prefix 24` 显式指定。
+2. 本仓库提供 `scripts/huawei-share-daemon` 包装脚本：按**默认路由**自动选择网卡并启动 daemon（DHCP 换 IP 也自适应），适合多网卡机器；可替换 systemd 用户单元里的 `ExecStart`。
+3. 防火墙需放行 UDP 5684 和临时 TCP 端口。
+4. 手机需亮屏并打开华为分享页面；首次传输手机侧设为“所有人可见”，电脑侧小部件切到“所有人”。
+5. 看服务日志：`journalctl --user -u huawei-share.service -f`。
+
 ## 已知限制
 
 继承后端的限制（详见主仓库 README）：只支持同一局域网；手机需亮屏并打开华为分享页面；空目录不发送；目标系统是 HarmonyOS 7，鸿蒙 5 以下不支持；首次传输需“所有人可见”。

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Start the Huawei Share daemon on the LAN interface carrying the default
+# route. On multi-homed hosts (Ethernet + Wi-Fi on different subnets) the
+# upstream auto-detection prefers Ethernet by name order, which puts the
+# broadcast on the wrong LAN; the default-route interface is the one the
+# phone is usually on. Clash/TUN virtual interfaces never carry the default
+# route here, so they are avoided as well.
+set -euo pipefail
+IFACE="$(ip -4 route show default | awk '{print $5; exit}')"
+ADDR="$(ip -4 -o addr show dev "$IFACE" | awk '{print $4; exit}' | cut -d/ -f1)"
+if [ -z "$ADDR" ]; then
+    echo "huawei-share-daemon: no IPv4 address on $IFACE" >&2
+    exit 1
+fi
+echo "huawei-share-daemon: binding $ADDR ($IFACE)"
+exec /usr/bin/python3 -m huawei_share_linux daemon --name "$(uname -n)" --address "$ADDR" --prefix 24 "$@"
