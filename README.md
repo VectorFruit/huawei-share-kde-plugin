@@ -34,8 +34,40 @@
 - 辅助脚本只用 Python 标准库；通知用 KNotification（knotifications）
 - 不修改系统文件，不需要 root
 
-## 安装
+## AUR 安装（推荐）
 
+本仓库对应的两个 AUR 包（统一用包管理器管理）：
+
+- `huawei-share-linux`：后端常驻服务（上游 `huawei-share-linux` 0.2.0 + 发送兼容补丁），安装 `/usr/bin/huawei-share`、`/usr/bin/huawei-share-daemon`、systemd 用户单元和 D-Bus 服务
+- `huawei-share-kde-plugin`：本仓库的 Plasma 6 托盘小部件、Dolphin 右键菜单、辅助命令，依赖 `huawei-share-linux`
+
+用 AUR helper 安装：
+
+```sh
+yay -S huawei-share-linux huawei-share-kde-plugin
+```
+
+或手动构建安装：
+
+```sh
+git clone https://aur.archlinux.org/huawei-share-linux.git
+(cd huawei-share-linux && makepkg -si)
+git clone https://aur.archlinux.org/huawei-share-kde-plugin.git
+(cd huawei-share-kde-plugin && makepkg -si)
+```
+
+安装后启用后端用户服务（`huawei-share-linux` 的安装消息也会提醒）：
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now huawei-share.service
+```
+
+> 如果之前用 `scripts/install.sh` 或上游 `install-nautilus.sh --with-service` 手动装过，请先清掉用户目录里的同名文件（`~/.local/share/plasma/plasmoids/io.github.vectorfruit.huaweishare/`、`~/.local/bin/huawei-share*`、`~/.config/systemd/user/huawei-share.service`、`~/.local/share/dbus-1/services/io.github.octopustank.HuaweiShare.service` 等），否则用户级文件会覆盖系统包。
+
+PKGBUILD 源文件在 [`packaging/aur/`](packaging/aur/)（与 AUR 仓库保持同步）；`huawei-share-linux` 额外带 `huawei-share-linux-send-compat.patch`（Mate 80 / HarmonyOS 6 发送兼容 + 失败状态诊断）。
+
+## 手动安装（开发用）
 先安装并启动后端服务（见主仓库 README）：
 
 ```sh

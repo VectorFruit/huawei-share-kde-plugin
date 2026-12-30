@@ -319,7 +319,7 @@ PlasmoidItem {
 
     // ---- network interface ----
     function loadInterfaces() {
-        client.raw('"$HOME/.local/bin/huawei-share-interface" list', function(out, ok) {
+        client.raw('HELPER=$(command -v huawei-share-interface || echo "$HOME/.local/bin/huawei-share-interface"); "$HELPER" list', function(out, ok) {
             if (!ok || !out)
                 return
             try {
@@ -334,7 +334,7 @@ PlasmoidItem {
         if (root.interfaceBusy || !root.canAct)
             return
         root.interfaceBusy = true
-        var command = '"$HOME/.local/bin/huawei-share-interface" ' + (value ? "set " + value : "auto")
+        var command = 'HELPER=$(command -v huawei-share-interface || echo "$HOME/.local/bin/huawei-share-interface"); "$HELPER" ' + (value ? "set " + value : "auto")
         client.raw(command, function(out, ok) {
             root.interfaceBusy = false
             if (ok && out) {
