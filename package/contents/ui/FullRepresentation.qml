@@ -159,6 +159,47 @@ Item {
             }
         }
 
+        // ---- network interface ----
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: root.connected
+            spacing: 0
+
+            PC3.Label {
+                text: I18n.tr("networkInterface")
+                opacity: 0.7
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+            }
+            PC3.ComboBox {
+                id: interfaceCombo
+                Layout.fillWidth: true
+                enabled: root.canAct && !root.interfaceBusy
+                model: root.interfaceModel
+                textRole: "label"
+                currentIndex: root.interfaceIndex
+                onActivated: function(index) {
+                    if (root.interfaceBusy || index < 0)
+                        return
+                    var item = root.interfaceModel[index]
+                    if (item && item.value !== (root.interfaceConfigured || ""))
+                        root.setInterface(item.value)
+                }
+                PC3.ToolTip.visible: hovered
+                PC3.ToolTip.text: I18n.tr("interfaceApplyHint")
+            }
+            Connections {
+                target: root
+                function onInterfaceIndexChanged() {
+                    if (interfaceCombo.currentIndex !== root.interfaceIndex)
+                        interfaceCombo.currentIndex = root.interfaceIndex
+                }
+                function onInterfaceBusyChanged() {
+                    if (!root.interfaceBusy)
+                        interfaceCombo.currentIndex = root.interfaceIndex
+                }
+            }
+        }
+
         PC3.Switch {
             Layout.fillWidth: true
             visible: root.connected

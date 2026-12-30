@@ -4,13 +4,12 @@ import org.kde.kirigami as Kirigami
 
 Item {
     id: compact
-    implicitWidth: Kirigami.Units.gridUnit * 1.6
-    implicitHeight: Kirigami.Units.gridUnit * 1.6
+    implicitWidth: Kirigami.Units.gridUnit * 1.9
+    implicitHeight: Kirigami.Units.gridUnit * 1.9
 
     Kirigami.Icon {
         id: panelIcon
         anchors.fill: parent
-        anchors.margins: Kirigami.Units.smallSpacing
         source: Qt.resolvedUrl("../icons/huawei-share-symbolic.svg")
         isMask: true
         color: Kirigami.Theme.textColor

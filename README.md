@@ -14,6 +14,7 @@
 - **接收通知**：收到文件后弹出 KDE 通知，标题是文件名（多个文件显示前两个 + “等 N 个文件”），正文是来源设备和保存目录。单个文件提供“打开文件 / 打开文件夹”按钮；点击通知主体的默认动作可在设置里选择。可开启“接收完成后自动打开”（锁屏时不自动打开）。
 - **信任设备管理**：弹窗内列出信任设备，可单个移除或两步确认清空。
 - **接收目录**：弹窗内显示并可更改，写入后端设置文件重启后继续生效；目录不可用时显示原因并弹通知。
+- **网络接口**：弹窗内提供“网络接口”下拉框，可选“自动（优先无线）”或手动指定具体网卡（显示名称、IP、是否无线、是否当前）；更改会写入 `~/.config/huawei-share/interface` 并重启后端服务。命令行对应 `huawei-share-interface list|set <网卡>|auto`。
 - **Dolphin 右键菜单**：选中文件/文件夹 → 右键 → “华为分享 / Huawei Share” → 发送，弹出目标选择窗口。
 - **剪贴板发送**：`huawei-share-clipboard-send` 辅助命令，剪贴板里是文件 URI 时直接发送，纯文本写成临时 `.txt` 发送；可在系统设置里绑定全局快捷键。
 - **版本握手**：启动时检查后端 `api_version`，不匹配时禁用所有会改变状态的操作并显示原因，不会猜测兼容。
@@ -56,7 +57,7 @@ cd huawei-share-linux
 | Plasma 小部件 | `~/.local/share/plasma/plasmoids/io.github.vectorfruit.huaweishare/` |
 | 图标 | `~/.local/share/icons/hicolor/scalable/apps/huawei-share.svg` |
 | Dolphin 服务菜单 | `~/.local/share/kio/servicemenus/huawei-share.desktop` |
-| 辅助命令 | `~/.local/bin/huawei-share-send`、`~/.local/bin/huawei-share-clipboard-send` |
+| 辅助命令 | `~/.local/bin/huawei-share-send`、`~/.local/bin/huawei-share-clipboard-send`、`~/.local/bin/huawei-share-interface` |
 | 通知配置 | `~/.local/share/knotifications6/huawei-share.notifyrc` |
 
 卸载：`./scripts/install.sh --uninstall`。
@@ -64,7 +65,7 @@ cd huawei-share-linux
 ## 使用
 
 1. 安装后小部件自动进入系统托盘（若没出现，注销重登或 `systemctl --user restart plasma-plasmashell.service`）。点击托盘里的图标打开弹窗；也可 右键面板 → 添加小部件 → 搜索 “Huawei Share” 把它作为独立小部件放到面板。
-2. 点击图标打开弹窗：切换接收范围、发送文件、更改接收目录、管理信任设备。
+2. 点击图标打开弹窗：切换接收范围、发送文件、更改接收目录、选择网络接口、管理信任设备。多网卡环境如果发现不了手机，在“网络接口”下拉框里选手机所在网段的网卡（或保留“自动（优先无线）”）。
 3. Dolphin：设置 → 配置 Dolphin → 上下文菜单 → 勾选 “Huawei Share”，之后右键选中的文件即可发送。
 4. 剪贴板快捷键（可选）：系统设置 → 快捷键 → 自定义快捷键 → 新建 → 全局快捷键 → 命令/URL，填 `huawei-share-clipboard-send`（确保 `~/.local/bin` 在 PATH 中）。
 
@@ -100,7 +101,7 @@ cd huawei-share-linux
 ## 排查：手机看不到电脑
 
 1. **确认在同一网段**。多网卡机器（如有线 `192.168.1.x` + Wi-Fi `192.168.3.x`）上游的自动选择按网卡名顺序优先有线，可能把广播发到手机不在的网段；Clash/TUN 虚拟网卡也可能干扰。先用 `huawei-share discover --seconds 15` 看能否发现手机，必要时用 `--address <手机所在网段的本机 IP> --prefix 24` 显式指定。
-2. 本仓库提供 `scripts/huawei-share-daemon` 包装脚本：优先选择**无线网卡**（手机通常连 Wi-Fi）、否则回退到默认路由网卡并启动 daemon（DHCP 换 IP 也自适应），适合多网卡机器；可替换 systemd 用户单元里的 `ExecStart`。注意路由 metric 会随重启变化，不要盲目相信“第一条默认路由”。也可以用环境变量 `HUASHARE_IFACE=wlp4s0` 或配置文件 `~/.config/huawei-share/interface`（只写网卡名）强制指定。
+2. 本仓库提供 `scripts/huawei-share-daemon` 包装脚本：优先选择**无线网卡**（手机通常连 Wi-Fi）、否则回退到默认路由网卡并启动 daemon（DHCP 换 IP 也自适应），适合多网卡机器；可替换 systemd 用户单元里的 `ExecStart`。注意路由 metric 会随重启变化，不要盲目相信“第一条默认路由”。也可以用环境变量 `HUASHARE_IFACE=wlp4s0` 或配置文件 `~/.config/huawei-share/interface`（只写网卡名）强制指定。安装插件后，托盘弹窗里直接有“网络接口”下拉框可切换；命令行用 `huawei-share-interface list|set <网卡>|auto` 效果相同（会重启服务）。
 3. 防火墙需放行 UDP 5684 和临时 TCP 端口。
 4. 手机需亮屏并打开华为分享页面；首次传输手机侧设为“所有人可见”，电脑侧小部件切到“所有人”。
 5. 看服务日志：`journalctl --user -u huawei-share.service -f`。

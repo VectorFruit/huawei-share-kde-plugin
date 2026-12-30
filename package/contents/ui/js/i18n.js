@@ -81,6 +81,12 @@ var STR = {
         noFilesSelected: "没有可发送的文件",
         clipboardNoContent: "剪贴板没有可发送的内容",
         clipboardSent: "已请求发送剪贴板内容",
+        networkInterface: "网络接口",
+        interfaceAuto: "自动（优先无线）",
+        interfaceWireless: "无线",
+        interfaceActive: "当前",
+        interfaceApplyHint: "更改网卡会重启华为分享服务",
+        interfaceFailed: "设置网络接口失败：{0}",
     },
     en: {
         appTitle: "Huawei Share",
@@ -161,6 +167,12 @@ var STR = {
         noFilesSelected: "No files to send",
         clipboardNoContent: "Nothing sendable in the clipboard",
         clipboardSent: "Clipboard send requested",
+        networkInterface: "Network interface",
+        interfaceAuto: "Auto (prefer wireless)",
+        interfaceWireless: "Wi-Fi",
+        interfaceActive: "active",
+        interfaceApplyHint: "Changing the interface restarts the Huawei Share service",
+        interfaceFailed: "Failed to set network interface: {0}",
     }
 };
 

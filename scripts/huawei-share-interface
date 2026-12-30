@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""List and select the LAN interface the Huawei Share daemon binds to.
+
+The huawei-share-daemon wrapper reads ~/.config/huawei-share/interface
+(single interface name) or HUASHARE_IFACE, and falls back to "prefer the
+wireless NIC". Changing the selection restarts huawei-share.service.
+
+Commands:
+  list         JSON: {"interfaces":[{name,address,wireless,active}],"configured":""}
+  set IFACE    persist IFACE and restart the service
+  auto         drop the override (prefer wireless) and restart the service
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "huawei-share" / "interface"
+NAME_RE = re.compile(r"^[A-Za-z0-9_.:@-]{1,15}$")
+VIRTUAL_PREFIXES = ("docker", "br-", "virbr", "veth", "tun", "tap", "wg", "meta", "utun", "zt")
+
+
+def interfaces():
+    try:
+        out = subprocess.run(["ip", "-4", "-o", "addr", "show"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    result = []
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) < 4:
+            continue
+        name = parts[1].split("@")[0]
+        address = parts[3].split("/")[0]
+        if name == "lo" or address.startswith("169.254.") or name.startswith(VIRTUAL_PREFIXES):
+            continue
+        result.append({"name": name, "address": address,
+                       "wireless": name.startswith(("wlp", "wlo", "wlx"))})
+    return result
+
+
+def active_address():
+    """Address passed to the running daemon (--address), if it can be read."""
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            raw = (proc / "cmdline").read_bytes()
+        except OSError:
+            continue
+        args = [part.decode("utf-8", "replace") for part in raw.split(b"\0") if part]
+        if "huawei_share_linux" in args and "daemon" in args:
+            for index, arg in enumerate(args):
+                if arg == "--address" and index + 1 < len(args):
+                    return args[index + 1]
+    return ""
+
+
+def configured():
+    try:
+        text = CONFIG.read_text().strip()
+    except OSError:
+        return ""
+    return text if NAME_RE.match(text) else ""
+
+
+def emit(value):
+    print(json.dumps(value, ensure_ascii=False))
+
+
+def restart():
+    try:
+        subprocess.run(["systemctl", "--user", "restart", "huawei-share.service"],
+                       capture_output=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def cmd_list():
+    items = interfaces()
+    active = active_address()
+    for item in items:
+        item["active"] = bool(active) and item["address"] == active
+    emit({"interfaces": items, "configured": configured() or os.environ.get("HUASHARE_IFACE", "")})
+    return 0
+
+
+def cmd_set(value):
+    if not NAME_RE.match(value):
+        emit({"ok": False, "error": "invalid interface name"})
+        return 2
+    if value not in {item["name"] for item in interfaces()}:
+        emit({"ok": False, "error": "unknown interface: " + value})
+        return 2
+    CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG.write_text(value + "\n", encoding="utf-8")
+    restart()
+    emit({"ok": True, "configured": value})
+    return 0
+
+
+def cmd_auto():
+    try:
+        CONFIG.unlink()
+    except FileNotFoundError:
+        pass
+    restart()
+    emit({"ok": True, "configured": ""})
+    return 0
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] == "list":
+        return cmd_list()
+    if sys.argv[1] == "auto":
+        return cmd_auto()
+    if sys.argv[1] == "set" and len(sys.argv) == 3:
+        return cmd_set(sys.argv[2])
+    print("usage: huawei-share-interface list|set IFACE|auto", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

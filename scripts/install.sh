@@ -49,6 +49,7 @@ if [ "$UNINSTALL" = 1 ]; then
     run rm -f "$MENU_DIR/huawei-share.desktop"
     run rm -f "$NOTIFY_DIR/huawei-share.notifyrc"
     run rm -f "$BIN_HOME/huawei-share-send" "$BIN_HOME/huawei-share-clipboard-send"
+    run rm -f "$BIN_HOME/huawei-share-interface"
     if [ "$DRY_RUN" = 0 ] && command -v kbuildsycoca6 >/dev/null 2>&1; then
         kbuildsycoca6 >/dev/null 2>&1 || true
     fi
@@ -75,6 +76,7 @@ run install -m 0644 "$HERE/servicemenu/huawei-share.desktop" "$MENU_DIR/huawei-s
 run install -m 0644 "$HERE/misc/huawei-share.notifyrc" "$NOTIFY_DIR/huawei-share.notifyrc"
 run install -m 0755 "$HERE/scripts/huawei-share-send" "$BIN_HOME/huawei-share-send"
 run install -m 0755 "$HERE/scripts/huawei-share-clipboard-send" "$BIN_HOME/huawei-share-clipboard-send"
+run install -m 0755 "$HERE/scripts/huawei-share-interface" "$BIN_HOME/huawei-share-interface"
 
 if [ "$DRY_RUN" = 0 ]; then
     if command -v update-icon-caches >/dev/null 2>&1; then

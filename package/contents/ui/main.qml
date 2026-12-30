@@ -43,6 +43,30 @@ PlasmoidItem {
     property var trustedList: []
     property string lastFolderError: ""
     property bool clearArmed: false
+    property var interfaceList: []
+    property string interfaceConfigured: ""
+    property bool interfaceBusy: false
+
+    readonly property var interfaceModel: {
+        var items = [{ value: "", label: I18n.tr("interfaceAuto") }]
+        for (var i = 0; i < interfaceList.length; i++) {
+            var it = interfaceList[i]
+            var label = it.name + " · " + it.address
+            if (it.wireless)
+                label += " · " + I18n.tr("interfaceWireless")
+            if (it.active)
+                label += " · " + I18n.tr("interfaceActive")
+            items.push({ value: it.name, label: label })
+        }
+        return items
+    }
+    readonly property int interfaceIndex: {
+        for (var i = 0; i < interfaceModel.length; i++) {
+            if (interfaceModel[i].value === (interfaceConfigured || ""))
+                return i
+        }
+        return 0
+    }
 
     readonly property bool canAct: connected && versionOk
     readonly property var currentApproval: approvalQueue.length > 0 ? approvalQueue[0] : null
@@ -96,11 +120,20 @@ PlasmoidItem {
     }
 
     Timer { id: clearDisarmTimer; interval: 4000; onTriggered: root.clearArmed = false }
+    Timer {
+        id: interfaceRefreshTimer
+        interval: 1800
+        onTriggered: {
+            root.refresh()
+            root.loadInterfaces()
+        }
+    }
 
     Component.onCompleted: refresh()
     onExpandedChanged: {
         if (expanded) {
             loadTrusted()
+            loadInterfaces()
             refresh()
         } else {
             clearArmed = false
@@ -134,6 +167,7 @@ PlasmoidItem {
                     } catch (e) {}
                 })
                 loadTrusted()
+                loadInterfaces()
             }
             applyState(s)
         })
@@ -280,6 +314,39 @@ PlasmoidItem {
             if (!ok)
                 return
             try { root.trustedList = JSON.parse(out) } catch (e) {}
+        })
+    }
+
+    // ---- network interface ----
+    function loadInterfaces() {
+        client.raw('"$HOME/.local/bin/huawei-share-interface" list', function(out, ok) {
+            if (!ok || !out)
+                return
+            try {
+                var data = JSON.parse(out)
+                root.interfaceList = data.interfaces || []
+                root.interfaceConfigured = data.configured || ""
+            } catch (e) {}
+        })
+    }
+
+    function setInterface(value) {
+        if (root.interfaceBusy || !root.canAct)
+            return
+        root.interfaceBusy = true
+        var command = '"$HOME/.local/bin/huawei-share-interface" ' + (value ? "set " + value : "auto")
+        client.raw(command, function(out, ok) {
+            root.interfaceBusy = false
+            if (ok && out) {
+                try {
+                    var data = JSON.parse(out.split("\n")[0])
+                    if (data.ok === false)
+                        root.notifySimple(I18n.tr("appTitle"), I18n.tr("interfaceFailed", data.error || "error"))
+                } catch (e) {}
+            } else {
+                root.notifySimple(I18n.tr("appTitle"), I18n.tr("interfaceFailed", "helper"))
+            }
+            interfaceRefreshTimer.restart()
         })
     }
 
