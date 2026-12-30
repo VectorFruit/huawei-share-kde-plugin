@@ -16,7 +16,7 @@
         "License": "GPL-3.0-only",
         "Name": "Huawei Share",
         "Name[zh_CN]": "华为分享",
-        "Version": "1.0.0",
+        "Version": "1.0.1",
         "Website": "https://github.com/VectorFruit/huawei-share-kde-plugin"
     },
     "X-Plasma-API-Minimum-Version": "6.0",

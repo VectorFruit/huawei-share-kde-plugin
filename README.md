@@ -15,6 +15,7 @@
 - **信任设备管理**：弹窗内列出信任设备，可单个移除或两步确认清空。
 - **接收目录**：弹窗内显示并可更改，写入后端设置文件重启后继续生效；目录不可用时显示原因并弹通知。
 - **网络接口**：弹窗内提供“网络接口”下拉框，可选“自动（优先无线）”或手动指定具体网卡（显示名称、IP、是否无线、是否当前）；更改会写入 `~/.config/huawei-share/interface` 并重启后端服务。命令行对应 `huawei-share-interface list|set <网卡>|auto`。
+- **自动拉起后端**：小部件每次会话首次发现 `huawei-share.service` 未运行时自动执行 `systemctl --user start huawei-share.service`，“重试”按钮也会尝试拉起；安装 AUR 包后无需手动 enable 即可使用。
 - **Dolphin 右键菜单**：选中文件/文件夹 → 右键 → “华为分享 / Huawei Share” → 发送，弹出目标选择窗口。
 - **剪贴板发送**：`huawei-share-clipboard-send` 辅助命令，剪贴板里是文件 URI 时直接发送，纯文本写成临时 `.txt` 发送；可在系统设置里绑定全局快捷键。
 - **版本握手**：启动时检查后端 `api_version`，不匹配时禁用所有会改变状态的操作并显示原因，不会猜测兼容。
@@ -56,10 +57,15 @@ git clone https://aur.archlinux.org/huawei-share-kde-plugin.git
 (cd huawei-share-kde-plugin && makepkg -si)
 ```
 
-安装后启用后端用户服务（`huawei-share-linux` 的安装消息也会提醒）：
+安装后重启 plasmashell（或重新登录）让托盘加载新小部件：
 
 ```sh
-systemctl --user daemon-reload
+systemctl --user restart plasma-plasmashell.service
+```
+
+小部件发现后端未运行时会自动执行 `systemctl --user start huawei-share.service`（每次会话尝试一次，“重试”按钮同样会拉起），所以不手动启用服务也能用。如果希望每次登录先由 systemd 启动服务（不依赖小部件加载），仍建议：
+
+```sh
 systemctl --user enable --now huawei-share.service
 ```
 

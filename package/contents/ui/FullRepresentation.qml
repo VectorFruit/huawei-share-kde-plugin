@@ -55,7 +55,7 @@ Item {
                 Kirigami.Action {
                     text: I18n.tr("retry")
                     icon.name: "view-refresh"
-                    onTriggered: root.refresh()
+                    onTriggered: root.retryService()
                 }
             ]
         }

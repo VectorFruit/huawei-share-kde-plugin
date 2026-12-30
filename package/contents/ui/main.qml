@@ -43,6 +43,7 @@ PlasmoidItem {
     property var trustedList: []
     property string lastFolderError: ""
     property bool clearArmed: false
+    property bool serviceStartAttempted: false
     property var interfaceList: []
     property string interfaceConfigured: ""
     property bool interfaceBusy: false
@@ -121,6 +122,11 @@ PlasmoidItem {
 
     Timer { id: clearDisarmTimer; interval: 4000; onTriggered: root.clearArmed = false }
     Timer {
+        id: serviceStartTimer
+        interval: 1500
+        onTriggered: root.refresh()
+    }
+    Timer {
         id: interfaceRefreshTimer
         interval: 1800
         onTriggered: {
@@ -144,6 +150,13 @@ PlasmoidItem {
     function refresh() {
         client.getState(function(out, ok, err) {
             if (!ok) {
+                // After install the user unit is not enabled yet; ask systemd
+                // to start it once per session instead of requiring a manual
+                // `systemctl --user enable --now`. Retry does the same.
+                if (!root.serviceStartAttempted) {
+                    root.serviceStartAttempted = true
+                    root.startService()
+                }
                 if (root.connected) {
                     root.connected = false
                     root.state = null
@@ -171,6 +184,17 @@ PlasmoidItem {
             }
             applyState(s)
         })
+    }
+
+    function startService() {
+        client.raw("systemctl --user start huawei-share.service", function() {
+            serviceStartTimer.restart()
+        })
+    }
+
+    function retryService() {
+        root.serviceStartAttempted = true
+        root.startService()
     }
 
     function applyState(s) {

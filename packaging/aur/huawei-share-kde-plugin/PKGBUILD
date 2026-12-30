@@ -1,6 +1,6 @@
 # Maintainer: VectorFruit <vectorfruit@outlook.com>
 pkgname=huawei-share-kde-plugin
-pkgver=1.0.0
+pkgver=1.0.1
 pkgrel=1
 pkgdesc="Huawei Share Plasma 6 applet and KDE integration"
 arch=('any')
