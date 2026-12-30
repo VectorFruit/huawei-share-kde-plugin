@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Send clipboard files (or plain text as a .txt) via Huawei Share.
+
+Mirrors huawei-share-linux clipboard-send, but reads the KDE clipboard
+(Klipper) in addition to wl-paste/xclip. Bind it to a global shortcut in
+System Settings > Shortcuts > Custom Shortcuts. Stdlib only.
+"""
+import datetime
+import json
+import locale
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+BUS = "io.github.octopustank.HuaweiShare"
+PATH = "/io/github/octopustank/HuaweiShare"
+IFACE = BUS
+
+
+def zh():
+    try:
+        name = locale.setlocale(locale.LC_CTYPE, "")
+    except locale.Error:
+        name = os.environ.get("LANG", "")
+    return str(name).lower().startswith("zh")
+
+
+def msg(zh_text, en_text):
+    return zh_text if zh() else en_text
+
+
+def notify(title, body):
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "Huawei Share", "-i", "huawei-share", title, body],
+                       check=False)
+    else:
+        print(f"{title}: {body}", file=sys.stderr)
+
+
+def qdbus():
+    return shutil.which("qdbus6") or shutil.which("qdbus")
+
+
+def run(command):
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=3)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout if result.returncode == 0 else None
+
+
+def klipper_contents():
+    tool = qdbus()
+    if not tool:
+        return None
+    return run([tool, "org.kde.klipper", "/klipper", "org.kde.klipper.klipper.getClipboardContents"])
+
+
+def clipboard_text(mime):
+    for command in (["wl-paste", "--no-newline", "--type", mime],
+                    ["xclip", "-selection", "clipboard", "-t", mime, "-o"]):
+        if shutil.which(command[0]):
+            text = run(command)
+            if text:
+                return text
+    if mime == "text/plain":
+        return klipper_contents() or ""
+    # Klipper only exposes plain text; file copies in Dolphin appear as URIs.
+    text = klipper_contents() or ""
+    return text if "file://" in text else ""
+
+
+def file_paths_from_uri_list(text):
+    paths = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("file://"):
+            line = unquote(urlparse(line).path)
+        path = Path(line).expanduser()
+        if path.is_file() and not path.is_symlink():
+            paths.append(path)
+    return paths
+
+
+def request_send(paths):
+    tool = qdbus()
+    if not tool:
+        notify("Huawei Share", msg("找不到 qdbus6/qdbus，无法连接服务", "qdbus6/qdbus not found"))
+        return False
+    payload = json.dumps([str(p) for p in paths], ensure_ascii=False)
+    try:
+        result = subprocess.run([tool, BUS, PATH, IFACE + ".RequestSend", payload],
+                                capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        notify("Huawei Share", msg("发送请求失败：", "Send request failed: ") + str(error))
+        return False
+    if result.returncode != 0:
+        notify("Huawei Share", msg("华为分享服务未运行", "Huawei Share service is not running"))
+        return False
+    try:
+        value = json.loads(result.stdout.strip())
+    except ValueError:
+        value = {}
+    if isinstance(value, dict) and value.get("error"):
+        notify("Huawei Share", str(value["error"]))
+        return False
+    return True
+
+
+def main():
+    text = clipboard_text("text/uri-list")
+    paths = file_paths_from_uri_list(text)
+    if not paths:
+        plain = clipboard_text("text/plain")
+        if not plain or not plain.strip():
+            notify("Huawei Share", msg("剪贴板里没有文件或文本", "No files or text in the clipboard"))
+            return 1
+        folder = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "huawei-share" / "outbox"
+        folder.mkdir(parents=True, exist_ok=True)
+        name = "clipboard-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + ".txt"
+        path = folder / name
+        path.write_text(plain, encoding="utf-8")
+        paths = [path]
+    return 0 if request_send(paths) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

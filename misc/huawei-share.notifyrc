@@ -1,0 +1,25 @@
+[Global]
+IconName=huawei-share
+Comment=Huawei Share transfers
+Comment[zh_CN]=华为分享传输
+
+[Event/received]
+Name=Files received
+Name[zh_CN]=收到文件
+Comment=Files were received via Huawei Share
+Comment[zh_CN]=通过华为分享收到文件
+Action=Popup
+
+[Event/info]
+Name=Information
+Name[zh_CN]=提示
+Comment=Huawei Share status information
+Comment[zh_CN]=华为分享状态提示
+Action=Popup
+
+[Event/failed]
+Name=Transfer failed
+Name[zh_CN]=传输失败
+Comment=A Huawei Share transfer failed
+Comment[zh_CN]=华为分享传输失败
+Action=Popup

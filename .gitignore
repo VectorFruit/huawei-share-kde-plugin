@@ -1,0 +1,7 @@
+# 本地参考克隆（上游后端仓库），不属于本仓库
+/huawei-share-linux/
+# 开发调试临时文件
+/.scratch/
+*.qmlc
+*.jsc
+__pycache__/

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="sendAsFile" type="Bool">
+      <label>Send everything as files instead of gallery batches.</label>
+      <default>false</default>
+    </entry>
+    <entry name="receiveClickAction" type="String">
+      <label>Action when clicking a receive notification: folder or file.</label>
+      <default>folder</default>
+    </entry>
+    <entry name="autoOpen" type="Bool">
+      <label>Open files/folder automatically after a successful receive.</label>
+      <default>false</default>
+    </entry>
+    <entry name="everyoneMinutes" type="Int">
+      <label>Duration of the everyone-visible mode in minutes.</label>
+      <default>10</default>
+      <min>1</min>
+      <max>120</max>
+    </entry>
+    <entry name="notificationsEnabled" type="Bool">
+      <label>Show transfer notifications.</label>
+      <default>true</default>
+    </entry>
+  </group>
+</kcfg>

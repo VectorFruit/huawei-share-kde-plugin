@@ -1,0 +1,106 @@
+# huawei-share-kde-plugin
+
+> [!IMPORTANT]
+> **非官方声明**：本项目是开源社区维护的华为分享（Huawei Share）兼容协议实现方案的 KDE 前端，不是华为官方产品，也不是华为分享的官方客户端或组件，与华为技术有限公司及其关联公司没有隶属、合作、授权或背书关系。“华为”“华为分享”“Huawei Share”等名称与商标归华为所有，此处仅用于说明本实现兼容的协议与功能，不代表华为官方认可或支持。项目不包含华为官方 SDK、专有二进制或反编译代码。
+
+[huawei-share-linux](https://github.com/Octopustank/huawei-share-linux) 的 KDE Plasma 6 前端（面板小部件 + Dolphin 右键菜单），与上游的 [huawei-share-gnome](https://github.com/Octopustank/huawei-share-gnome) 扩展对应。只负责界面和桌面集成，协议实现与常驻服务在主仓库；运行时通过 session D-Bus 连接后端。
+
+## 功能
+
+- **面板小部件**：自制符号图标显示服务状态；传输中图标呼吸闪烁，有待审批请求时显示红色角标。点击打开弹窗。
+- **接收范围切换**：所有人（默认 10 分钟，可配置，带倒计时）/ 仅分享过的设备 / 不可见，与华为分享的可见性设置对应。“不可见”会保存，重启后仍不可见；“所有人”是临时状态，到期回到“仅分享过的设备”。
+- **发送**：弹窗里“发送文件…”“发送文件夹…”打开文件选择器，然后弹出目标设备选择窗口，列出当前发现的华为设备（每秒刷新），选中即投送。整批都是图片/视频时默认按图库发送并保留文件修改时间；设置里可强制全部按文件发送。
+- **接收审批**：陌生设备请求发送时弹出独立窗口，显示设备名、文件数、总大小和设备指纹，可选“信任并接收 / 仅接收一次 / 拒绝”；120 秒不处理按拒绝。已信任设备自动接收。
+- **接收通知**：收到文件后弹出 KDE 通知，标题是文件名（多个文件显示前两个 + “等 N 个文件”），正文是来源设备和保存目录。单个文件提供“打开文件 / 打开文件夹”按钮；点击通知主体的默认动作可在设置里选择。可开启“接收完成后自动打开”（锁屏时不自动打开）。
+- **信任设备管理**：弹窗内列出信任设备，可单个移除或两步确认清空。
+- **接收目录**：弹窗内显示并可更改，写入后端设置文件重启后继续生效；目录不可用时显示原因并弹通知。
+- **Dolphin 右键菜单**：选中文件/文件夹 → 右键 → “华为分享 / Huawei Share” → 发送，弹出目标选择窗口。
+- **剪贴板发送**：`huawei-share-clipboard-send` 辅助命令，剪贴板里是文件 URI 时直接发送，纯文本写成临时 `.txt` 发送；可在系统设置里绑定全局快捷键。
+- **版本握手**：启动时检查后端 `api_version`，不匹配时禁用所有会改变状态的操作并显示原因，不会猜测兼容。
+- 界面支持中文和英文，按系统 locale 选择。
+
+## 截图
+
+<img src="screenshots/main-zh.png" width="360" alt="弹窗主界面"> <img src="screenshots/approval-zh.png" width="430" alt="接收审批">
+
+<img src="screenshots/send-target-zh.png" width="360" alt="选择接收设备"> <img src="screenshots/service-offline-zh.png" width="360" alt="服务未运行提示">
+
+## 依赖
+
+- KDE Plasma 6（本机验证 6.8.4），`kpackagetool6`（plasma-workspace / plasma-sdk）
+- `qdbus6`（qt6-tools，Plasma 桌面一般自带）——小部件通过它调用后端 D-Bus
+- [huawei-share-linux](https://github.com/Octopustank/huawei-share-linux) 后端常驻服务及其依赖（Python 3.10+、cryptography、dbus-python、PyGObject）
+- 辅助脚本只用 Python 标准库；通知用 KNotification（knotifications）
+- 不修改系统文件，不需要 root
+
+## 安装
+
+先安装并启动后端服务（见主仓库 README）：
+
+```sh
+cd huawei-share-linux
+./bin/huawei-share daemon --name "你的电脑名"
+```
+
+再安装本插件：
+
+```sh
+./scripts/install.sh --dry-run   # 查看将要写哪些文件
+./scripts/install.sh             # 安装小部件、图标、Dolphin 菜单、辅助脚本、通知配置
+```
+
+安装内容（全部在用户目录）：
+
+| 内容 | 位置 |
+| --- | --- |
+| Plasma 小部件 | `~/.local/share/plasma/plasmoids/io.github.vectorfruit.huaweishare/` |
+| 图标 | `~/.local/share/icons/hicolor/scalable/apps/huawei-share.svg` |
+| Dolphin 服务菜单 | `~/.local/share/kio/servicemenus/huawei-share.desktop` |
+| 辅助命令 | `~/.local/bin/huawei-share-send`、`~/.local/bin/huawei-share-clipboard-send` |
+| 通知配置 | `~/.local/share/knotifications6/huawei-share.notifyrc` |
+
+卸载：`./scripts/install.sh --uninstall`。
+
+## 使用
+
+1. 右键面板 → 添加小部件 → 搜索 “Huawei Share” 或 “华为分享”，拖到面板。
+2. 点击图标打开弹窗：切换接收范围、发送文件、更改接收目录、管理信任设备。
+3. Dolphin：设置 → 配置 Dolphin → 上下文菜单 → 勾选 “Huawei Share”，之后右键选中的文件即可发送。
+4. 剪贴板快捷键（可选）：系统设置 → 快捷键 → 自定义快捷键 → 新建 → 全局快捷键 → 命令/URL，填 `huawei-share-clipboard-send`（确保 `~/.local/bin` 在 PATH 中）。
+
+首次接收请把手机的华为分享设为“所有人可见”，并在电脑端弹窗里选“信任并接收”登记设备；之后可改回“仅分享过的设备可见”。发送前请解锁手机并打开华为分享页面。
+
+## 设置页
+
+右键小部件 → 配置：
+
+- **全部按文件形式发送**：默认关闭。关闭时纯图片/视频批次进手机图库（带文件修改时间），开启后全部按普通文件发送。
+- **点击接收通知时**：打开所在文件夹（默认）或打开文件（仅单个文件时生效，多个文件仍打开文件夹）。
+- **接收完成后自动打开**：单个文件用默认应用打开，多个文件打开所在文件夹；锁屏时不自动打开。
+- **“所有人”可见时长（分钟）**：默认 10。
+- **显示传输通知**：默认开启。
+
+接收目录由后端保存，不在小部件设置里。
+
+## 与后端的关系
+
+小部件不包含协议实现，运行时通过 session D-Bus 调用 `huawei-share-linux` 的常驻服务。接口文档以主仓库 [docs/interface.md](https://github.com/Octopustank/huawei-share-linux/blob/main/docs/interface.md) 为准。
+
+- bus / path / interface：`io.github.octopustank.HuaweiShare` / `/io/github/octopustank/HuaweiShare` / `io.github.octopustank.HuaweiShare`
+- 客户端实现是 `package/contents/ui/DBusClient.qml`：用 plasma5support 可执行引擎调 `qdbus6`，按接口文档的约定以 `GetState` 轮询作为信号丢失时的兜底（弹窗/对话框打开或传输中每秒一次，空闲每 3 秒一次），审批、发送请求和传输结果都从状态里按 id/seq 去重处理。
+- 期望 `api_version = 1`（`EXPECTED_API_VERSION` 在 `main.qml`）。不匹配时保留状态显示和诊断，禁用模式切换、发送、审批等会改变状态的操作。两个仓库独立发布，接口不兼容时后端递增 `API_VERSION`，本插件同步修改。
+
+## 兼容性与验证状态
+
+- 已在 Plasma 6.8.4（Arch Linux，Wayland）实机验证：小部件被 plasmashell 正常加载并添加到面板，符号图标随主题着色，日志无 QML 错误；弹窗、接收审批、目标选择、设置页、通知均通过离屏渲染截图逐屏验证（见 `screenshots/`）。
+- D-Bus 客户端对真实常驻服务做过接口级测试（15 项全部通过）：版本握手、状态轮询、可见性切换与倒计时、RequestSend/SendFiles、RespondApproval、SetReceiveFolder、信任设备管理。
+- 真机收发依赖后端，验证状态见主仓库 README（已实测 HarmonyOS 7 设备双向文件/文件夹传输）。
+- 需要 Plasma 6（QML `PlasmoidItem` API），不支持 Plasma 5；更早的 Plasma 6 版本未逐版本实机验证。
+
+## 已知限制
+
+继承后端的限制（详见主仓库 README）：只支持同一局域网；手机需亮屏并打开华为分享页面；空目录不发送；目标系统是 HarmonyOS 7，鸿蒙 5 以下不支持；首次传输需“所有人可见”。
+
+## 许可
+
+GPL-3.0-only，详见 [LICENSE](LICENSE) 与 [NOTICE.md](NOTICE.md)。

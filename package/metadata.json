@@ -1,0 +1,24 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "VectorFruit",
+                "Email": "vectorfruit@outlook.com"
+            }
+        ],
+        "Category": "Utilities",
+        "Description": "Huawei Share file transfer integration for Plasma; frontend for huawei-share-linux",
+        "Description[zh_CN]": "华为分享 Plasma 桌面集成，huawei-share-linux 的 KDE 前端",
+        "EnabledByDefault": true,
+        "Icon": "huawei-share",
+        "Id": "io.github.vectorfruit.huaweishare",
+        "License": "GPL-3.0-only",
+        "Name": "Huawei Share",
+        "Name[zh_CN]": "华为分享",
+        "Version": "1.0.0",
+        "Website": "https://github.com/VectorFruit/huawei-share-kde-plugin"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

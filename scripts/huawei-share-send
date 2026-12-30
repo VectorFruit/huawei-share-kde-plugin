@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Request a Huawei Share send for files/folders (Dolphin service menu helper).
+
+Only talks to the huawei-share-linux daemon over session D-Bus via qdbus6;
+no protocol code lives here. Stdlib only.
+"""
+import json
+import locale
+import os
+import shutil
+import subprocess
+import sys
+
+BUS = "io.github.octopustank.HuaweiShare"
+PATH = "/io/github/octopustank/HuaweiShare"
+IFACE = BUS
+
+
+def zh():
+    try:
+        name = locale.setlocale(locale.LC_CTYPE, "")
+    except locale.Error:
+        name = os.environ.get("LANG", "")
+    return str(name).lower().startswith("zh")
+
+
+def msg(zh_text, en_text):
+    return zh_text if zh() else en_text
+
+
+def notify(title, body):
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "Huawei Share", "-i", "huawei-share", title, body],
+                       check=False)
+    else:
+        print(f"{title}: {body}", file=sys.stderr)
+
+
+def qdbus():
+    return shutil.which("qdbus6") or shutil.which("qdbus")
+
+
+def request_send(paths):
+    tool = qdbus()
+    if not tool:
+        notify("Huawei Share", msg("找不到 qdbus6/qdbus，无法连接服务", "qdbus6/qdbus not found"))
+        return False
+    payload = json.dumps([str(p) for p in paths], ensure_ascii=False)
+    try:
+        result = subprocess.run([tool, BUS, PATH, IFACE + ".RequestSend", payload],
+                                capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        notify("Huawei Share", msg("发送请求失败：", "Send request failed: ") + str(error))
+        return False
+    if result.returncode != 0:
+        notify("Huawei Share", msg("华为分享服务未运行", "Huawei Share service is not running"))
+        return False
+    try:
+        value = json.loads(result.stdout.strip())
+    except ValueError:
+        value = {}
+    if isinstance(value, dict) and value.get("error"):
+        notify("Huawei Share", str(value["error"]))
+        return False
+    return True
+
+
+def main():
+    paths = []
+    for arg in sys.argv[1:]:
+        path = os.path.abspath(os.path.expanduser(arg))
+        if os.path.isfile(path) or os.path.isdir(path):
+            paths.append(path)
+    if not paths:
+        notify("Huawei Share", msg("没有可发送的文件", "No files to send"))
+        return 1
+    return 0 if request_send(paths) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

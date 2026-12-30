@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=application/octet-stream;inode/directory;
+Actions=HuaweiShareSend;
+X-KDE-Priority=TopLevel
+X-KDE-Submenu=Huawei Share
+X-KDE-Submenu[zh_CN]=华为分享
+
+[Desktop Action HuaweiShareSend]
+Name=Send via Huawei Share
+Name[zh_CN]=通过华为分享发送
+Icon=huawei-share
+Exec=huawei-share-send %F
